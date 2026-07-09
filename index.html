@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>하나둘 무브 — 따라 하면 점수가 오르는 신체활동 놀이</title>
+<style>
+  :root {
+    /* 고대비 · 시니어 친화 팔레트 */
+    --bg: #0f172a;
+    --bg-soft: #1e293b;
+    --panel: #ffffff;
+    --ink: #0f172a;
+    --ink-soft: #475569;
+    --brand: #2563eb;
+    --brand-dark: #1d4ed8;
+    --good: #16a34a;
+    --good-dark: #15803d;
+    --warn: #d97706;
+    --gold: #f59e0b;
+    --ring-track: #e2e8f0;
+    --shadow: 0 10px 30px rgba(0,0,0,.25);
+    --radius: 22px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #1e3a8a 0%, var(--bg) 55%) fixed;
+    color: #fff;
+    font-size: 20px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== 공통 화면 레이아웃 ===== */
+  .screen { display: none; min-height: 100vh; padding: 32px 20px 48px; }
+  .screen.active { display: block; animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px);} to {opacity:1; transform:none;} }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+
+  h1 { font-size: 44px; margin: 0 0 6px; letter-spacing: -.5px; }
+  h2 { font-size: 30px; margin: 0 0 8px; }
+  .lead { font-size: 22px; color: #cbd5e1; margin: 0 0 28px; }
+  .brand-mark { color: #93c5fd; }
+
+  /* ===== 버튼 ===== */
+  button { font-family: inherit; cursor: pointer; border: none; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: 26px; font-weight: 800; padding: 20px 34px; border-radius: 16px;
+    background: var(--brand); color: #fff; box-shadow: var(--shadow);
+    transition: transform .08s ease, background .15s ease; min-height: 68px;
+  }
+  .btn:hover { background: var(--brand-dark); }
+  .btn:active { transform: scale(.97); }
+  .btn:focus-visible { outline: 4px solid #fde047; outline-offset: 3px; }
+  .btn.big { font-size: 30px; padding: 24px 46px; }
+  .btn.good { background: var(--good); }
+  .btn.good:hover { background: var(--good-dark); }
+  .btn.ghost { background: rgba(255,255,255,.12); }
+  .btn.ghost:hover { background: rgba(255,255,255,.22); }
+  .btn.gray { background: #475569; }
+  .btn.gray:hover { background: #334155; }
+
+  /* ===== 카드 ===== */
+  .card {
+    background: var(--panel); color: var(--ink); border-radius: var(--radius);
+    padding: 26px; box-shadow: var(--shadow);
+  }
+
+  /* 시작 화면 세트 카드 */
+  .sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin: 8px 0 30px; }
+  .set-card {
+    background: var(--panel); color: var(--ink); border-radius: var(--radius); padding: 24px;
+    text-align: left; box-shadow: var(--shadow); border: 5px solid transparent;
+    transition: transform .1s ease, border-color .15s ease; position: relative;
+  }
+  .set-card:hover { transform: translateY(-4px); }
+  .set-card[aria-pressed="true"] { border-color: var(--brand); }
+  .set-card[aria-pressed="true"]::after {
+    content: "✓ 선택됨"; position: absolute; top: 16px; right: 16px;
+    background: var(--brand); color: #fff; font-size: 16px; font-weight: 800;
+    padding: 6px 12px; border-radius: 999px;
+  }
+  .set-card h3 { font-size: 28px; margin: 0 0 6px; }
+  .set-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .chip { background: #eff6ff; color: var(--brand-dark); font-weight: 700; font-size: 16px; padding: 6px 12px; border-radius: 999px; }
+  .chip.diff { background: #ecfdf5; color: var(--good-dark); }
+  .preview { display: flex; gap: 8px; margin-top: 10px; }
+  .preview svg { width: 54px; height: 62px; background: #f1f5f9; border-radius: 12px; padding: 4px; }
+
+  /* 설정 바 */
+  .settings { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 4px 0 26px; }
+  .toggle {
+    display: inline-flex; align-items: center; gap: 12px; background: rgba(255,255,255,.1);
+    padding: 12px 18px; border-radius: 14px; font-size: 20px; font-weight: 700;
+  }
+  .switch { position: relative; width: 130px; height: 52px; border-radius: 999px; background: #475569; transition: background .15s; }
+  .switch .knob { position: absolute; top: 5px; left: 5px; width: 42px; height: 42px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .switch .lbl { position: absolute; top: 0; height: 52px; display: flex; align-items: center; font-size: 15px; font-weight: 800; color: #fff; }
+  .switch .lbl.on { left: 14px; opacity: 0; }
+  .switch .lbl.off { right: 14px; }
+  .switch[aria-checked="true"] { background: var(--good); }
+  .switch[aria-checked="true"] .knob { left: 83px; }
+  .switch[aria-checked="true"] .lbl.on { opacity: 1; }
+  .switch[aria-checked="true"] .lbl.off { opacity: 0; }
+
+  .privacy-note { font-size: 17px; color: #94a3b8; margin-top: 14px; }
+
+  /* ===== 동의 화면 ===== */
+  .center-stage { display: flex; align-items: center; justify-content: center; min-height: 82vh; }
+  .consent { max-width: 640px; text-align: center; }
+  .consent .icon { font-size: 72px; }
+  .consent h2 { font-size: 34px; color: var(--ink); }
+  .consent p { font-size: 22px; color: var(--ink-soft); }
+  .privacy-box {
+    background: #ecfdf5; border: 3px solid #a7f3d0; color: #065f46; border-radius: 16px;
+    padding: 18px 20px; font-size: 20px; font-weight: 700; margin: 22px 0; text-align: left;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .consent-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+  .error-box { background: #fef2f2; border: 3px solid #fecaca; color: #991b1b; border-radius: 16px; padding: 18px; font-size: 20px; text-align: left; margin: 18px 0; display: none; }
+  .error-box.show { display: block; }
+
+  /* ===== 준비/로딩 ===== */
+  .loading { text-align: center; color: #fff; }
+  .spinner { width: 84px; height: 84px; border: 10px solid rgba(255,255,255,.2); border-top-color: #93c5fd; border-radius: 50%; margin: 0 auto 24px; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .countdown { font-size: 160px; font-weight: 900; color: #fde047; text-shadow: 0 6px 30px rgba(0,0,0,.4); animation: pop .3s ease; }
+  @keyframes pop { from { transform: scale(.5); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+
+  /* ===== 플레이 화면 ===== */
+  .play-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; align-items: start; }
+  .stage { position: relative; background: #000; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); aspect-ratio: 4/3; }
+  #video, #overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #video { object-fit: cover; transform: scaleX(-1); } /* 거울 뷰 */
+  #overlay { transform: scaleX(-1); }
+  .hud-top { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; gap: 10px; z-index: 3; pointer-events: none; }
+  .hud-score { background: rgba(15,23,42,.75); color: #fde047; font-weight: 900; font-size: 30px; padding: 8px 18px; border-radius: 14px; }
+  .hud-progress { background: rgba(15,23,42,.75); color: #fff; font-weight: 700; font-size: 20px; padding: 8px 16px; border-radius: 14px; }
+  .stage-msg {
+    position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 4;
+    background: rgba(15,23,42,.82); color: #fff; font-size: 22px; font-weight: 700;
+    padding: 12px 22px; border-radius: 16px; text-align: center; max-width: 90%;
+  }
+  .praise {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 6;
+    background: rgba(22,163,74,.28);
+  }
+  .praise.show { display: flex; animation: fade .2s ease; }
+  .praise .txt { font-size: 60px; font-weight: 900; color: #fff; text-shadow: 0 6px 24px rgba(0,0,0,.5); animation: pop .3s ease; }
+
+  /* 안내 패널 */
+  .panel { background: var(--panel); color: var(--ink); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+  .move-name { font-size: 34px; font-weight: 900; margin: 0 0 6px; }
+  .move-desc { font-size: 22px; color: var(--ink-soft); margin: 0 0 16px; }
+  .ring-row { display: flex; align-items: center; gap: 22px; margin: 6px 0 18px; }
+  .ring { position: relative; width: 168px; height: 168px; flex: none; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .val { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring .val b { font-size: 42px; }
+  .ring .val small { font-size: 15px; color: var(--ink-soft); }
+  .stick-target { width: 150px; height: 170px; background: #f1f5f9; border-radius: 16px; padding: 8px; flex: none; }
+  .help { background: #fffbeb; border: 2px solid #fde68a; color: #92400e; border-radius: 14px; padding: 14px 16px; font-size: 19px; font-weight: 600; margin: 6px 0 18px; }
+  .coach { font-size: 22px; font-weight: 800; color: var(--brand-dark); min-height: 34px; margin-bottom: 8px; }
+  .combo { display: inline-block; background: var(--gold); color: #422006; font-weight: 900; font-size: 18px; padding: 6px 14px; border-radius: 999px; margin-left: 8px; visibility: hidden; }
+  .combo.show { visibility: visible; animation: pop .3s ease; }
+  .panel-actions { display: flex; gap: 12px; margin-top: 10px; }
+
+  /* ===== 결과 화면 ===== */
+  .result { max-width: 720px; margin: 0 auto; text-align: center; }
+  .result .big-score { font-size: 120px; font-weight: 900; color: var(--gold); line-height: 1; margin: 6px 0; }
+  .result .medal { font-size: 84px; }
+  .result h2 { color: #fff; font-size: 40px; }
+  .result .msg { font-size: 26px; color: #cbd5e1; margin: 6px 0 26px; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0 30px; }
+  .metric { background: var(--panel); color: var(--ink); border-radius: 18px; padding: 22px 12px; box-shadow: var(--shadow); }
+  .metric b { display: block; font-size: 44px; color: var(--brand-dark); }
+  .metric span { font-size: 19px; color: var(--ink-soft); }
+  .result-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+  .footer-note { text-align: center; color: #64748b; font-size: 15px; margin-top: 40px; }
+
+  @media (max-width: 860px) {
+    .play-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 34px; }
+    .result .big-score { font-size: 88px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+
+<!-- ========================= 시작 화면 ========================= -->
+<section id="screen-start" class="screen active" aria-labelledby="startTitle">
+  <div class="wrap">
+    <h1 id="startTitle">하나둘 <span class="brand-mark">무브</span></h1>
+    <p class="lead">화면 속 동작을 따라 하면 점수가 오르는 신체활동 놀이예요. 마음에 드는 세트를 고르고 시작해 보세요.</p>
+
+    <h2>① 오늘의 활동을 골라요</h2>
+    <div class="sets" id="setList" role="group" aria-label="활동 세트 선택"></div>
+
+    <h2>② 편하게 설정해요</h2>
+    <div class="settings">
+      <div class="toggle">
+        <span>소리</span>
+        <button class="switch" id="soundSwitch" role="switch" aria-checked="true" aria-label="소리 켜기 끄기">
+          <span class="lbl on">켬</span><span class="lbl off">끔</span><span class="knob"></span>
+        </button>
+      </div>
+      <div class="toggle">
+        <span>난이도</span>
+        <button class="switch" id="diffSwitch" role="switch" aria-checked="false" aria-label="난이도 쉽게 보통">
+          <span class="lbl on">보통</span><span class="lbl off">쉽게</span><span class="knob"></span>
+        </button>
+      </div>
+      <div class="toggle">
+        <span>음악</span>
+        <button class="switch" id="musicSwitch" role="switch" aria-checked="true" aria-label="배경 음악 켜기 끄기">
+          <span class="lbl on">켬</span><span class="lbl off">끔</span><span class="knob"></span>
+        </button>
+      </div>
+    </div>
+
+    <button class="btn big good" id="startBtn">시작하기 ▶</button>
+    <p class="privacy-note">🔒 영상은 이 기기 안에서만 처리되고, 어디에도 저장·전송되지 않아요.</p>
+  </div>
+</section>
+
+<!-- ========================= 동의 화면 ========================= -->
+<section id="screen-consent" class="screen" aria-labelledby="consentTitle">
+  <div class="center-stage">
+    <div class="card consent">
+      <div class="icon" aria-hidden="true">📷</div>
+      <h2 id="consentTitle">카메라를 켜도 될까요?</h2>
+      <p>이 놀이는 카메라로 몸의 움직임을 알아봐요. 얼굴을 알아보거나 사진을 찍지 않아요.</p>
+      <div class="privacy-box">
+        <span aria-hidden="true">🔒</span>
+        <span>영상은 이 기기 안에서만 처리되고, 어디에도 저장·전송되지 않아요. 움직임을 확인한 화면은 바로바로 지워져요.</span>
+      </div>
+      <div class="error-box" id="permError"></div>
+      <div class="consent-actions">
+        <button class="btn big good" id="consentYes">카메라 켜고 시작</button>
+        <button class="btn ghost" id="consentNo">나중에</button>
+      </div>
+      <button class="btn gray" id="retryBtn" style="display:none; margin-top:16px;">다시 시도</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= 준비/로딩 화면 ========================= -->
+<section id="screen-loading" class="screen" aria-labelledby="loadingTitle">
+  <div class="center-stage">
+    <div class="loading">
+      <div class="spinner" id="spinner" aria-hidden="true"></div>
+      <div class="countdown" id="countdown" style="display:none;"></div>
+      <h2 id="loadingTitle" style="color:#fff;">준비하고 있어요</h2>
+      <p class="lead" id="loadingMsg">처음 한 번만 시간이 조금 걸려요. 온몸이 보이도록 뒤로 서 주세요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= 플레이 화면 ========================= -->
+<section id="screen-play" class="screen" aria-labelledby="moveName">
+  <div class="wrap">
+    <div class="play-grid">
+      <!-- 카메라 무대 -->
+      <div class="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="hud-top">
+          <div class="hud-progress"><span id="hudStep">1 / 3</span></div>
+          <div class="hud-score">⭐ <span id="hudScore">0</span></div>
+        </div>
+        <div class="stage-msg" id="stageMsg">준비되면 그림처럼 움직여 보세요</div>
+        <div class="praise" id="praise"><div class="txt" id="praiseTxt">잘하셨어요!</div></div>
+      </div>
+
+      <!-- 안내 패널 -->
+      <div class="panel">
+        <h2 class="move-name" id="moveName">동작 이름</h2>
+        <p class="move-desc" id="moveDesc">동작 설명</p>
+
+        <div class="ring-row">
+          <div class="ring">
+            <svg width="168" height="168" viewBox="0 0 168 168">
+              <circle cx="84" cy="84" r="74" fill="none" stroke="var(--ring-track)" stroke-width="18"/>
+              <circle id="ringProg" cx="84" cy="84" r="74" fill="none" stroke="var(--good)" stroke-width="18"
+                      stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465"/>
+            </svg>
+            <div class="val"><b id="accVal">0%</b><small>정확도</small></div>
+          </div>
+          <svg class="stick-target" id="stickTarget" viewBox="0 0 100 120" aria-label="목표 자세 그림"></svg>
+        </div>
+
+        <div class="help" id="moveHelp">도움말</div>
+        <div class="coach" id="coach" aria-live="polite">그림처럼 팔을 움직여 보세요<span class="combo" id="combo">🔥 콤보 x2</span></div>
+
+        <div class="panel-actions">
+          <button class="btn gray" id="skipBtn">이 동작 건너뛰기</button>
+          <button class="btn ghost" id="quitBtn">그만하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= 결과 화면 ========================= -->
+<section id="screen-result" class="screen" aria-labelledby="resultTitle">
+  <div class="wrap">
+    <div class="result">
+      <div class="medal" id="medal" aria-hidden="true">🏆</div>
+      <h2 id="resultTitle">참 잘하셨어요!</h2>
+      <div class="big-score"><span id="finalScore">0</span></div>
+      <p class="msg" id="resultMsg">오늘도 힘차게 움직였어요.</p>
+
+      <div class="metrics">
+        <div class="metric"><b id="mMoves">0</b><span>완료한 동작</span></div>
+        <div class="metric"><b id="mCombo">0</b><span>최고 연속</span></div>
+        <div class="metric"><b id="mTime">0초</b><span>움직인 시간</span></div>
+      </div>
+
+      <div class="result-actions">
+        <button class="btn big good" id="againBtn">한 번 더 하기 🔁</button>
+        <button class="btn ghost" id="homeBtn">처음으로</button>
+      </div>
+    </div>
+    <p class="footer-note">하나둘 무브 · 영상은 저장되지 않으며 활동 기록은 이 화면에서만 보여요.</p>
+  </div>
+</section>
+
+<!-- ===== TensorFlow.js + MoveNet (자세 인식) ===== -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core@4.20.0/dist/tf-core.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter@4.20.0/dist/tf-converter.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl@4.20.0/dist/tf-backend-webgl.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
+
+<script>
+/* =====================================================================
+   하나둘 무브 — 자세 인식 신체활동 게임 (단일 파일 구현)
+   요구사항: FR-1~FR-8, NFR-1~6, 8장 데이터 모델
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   8장. 데이터 모델 & NFR-6. 조정 파라미터 (한곳에서 관리)
+   --------------------------------------------------------------------- */
+const CONFIG = {
+  minFrameConfidence: 0.3,   // FR-4.4 관절 신뢰도 임계값
+  holdTimeMs: 1000,          // FR-4.5 완료까지 유지 시간(약 1초)
+  decayPerSec: 0.6,          // FR-4.6 진행도 완만한 감소율
+  angleFalloff: 70,          // 허용오차 밖에서 유사도 0이 되는 각도 폭
+  difficulty: {
+    easy:   { label: '쉽게', tolBonus: 22, success: 0.62 }, // FR-6.2 기본값 "쉽게"
+    normal: { label: '보통', tolBonus: 0,  success: 0.72 }, // FR-4.5 예시 72%
+  },
+  targetFps: 15,             // NFR-1
+};
+
+/* 목표 동작(Move) 정의 — 관절 각도 기준 (FR-4.1) */
+const MOVES = {
+  banzai: {
+    name: '두 팔 번쩍! 만세',
+    desc: '양팔을 머리 위로 쭉 올려 만세!',
+    help: '어깨가 아프면 올릴 수 있는 만큼만 올려도 괜찮아요.',
+    stick: 'banzai',
+    targets: [
+      { joint: 'leftShoulder',  target: 165, tol: 25 },
+      { joint: 'rightShoulder', target: 165, tol: 25 },
+    ],
+  },
+  tpose: {
+    name: '양팔 날개 펴기 (T자)',
+    desc: '양팔을 옆으로 쭉 펴서 날개처럼!',
+    help: '어깨 높이까지만 펴도 좋아요. 좌우 균형을 맞춰 보세요.',
+    stick: 'tpose',
+    targets: [
+      { joint: 'leftShoulder',  target: 90, tol: 25 },
+      { joint: 'rightShoulder', target: 90, tol: 25 },
+    ],
+  },
+  highfive: {
+    name: '한 팔 하이파이브',
+    desc: '한쪽 팔을 위로 번쩍! 반대 팔은 편하게 내려요.',
+    help: '어느 쪽 팔이든 괜찮아요. 편한 손으로 하이파이브!',
+    stick: 'highfive',
+    // 좌우 무관 (FR-7 표 참조) — 두 경우 중 잘 맞는 쪽으로 채점
+    either: [
+      [ { joint: 'leftShoulder', target: 145, tol: 30 }, { joint: 'rightShoulder', target: 30, tol: 35 } ],
+      [ { joint: 'rightShoulder', target: 145, tol: 30 }, { joint: 'leftShoulder', target: 30, tol: 35 } ],
+    ],
+  },
+};
+
+/* 세트(Set) 정의 — 노래/동작 순서 */
+const SETS = [
+  { id: 'warmup',   title: '가볍게 몸풀기', diff: '쉬움',  time: '약 2분', music: true,
+    moves: ['banzai', 'tpose', 'highfive'] },
+  { id: 'trot',     title: '신나는 트로트', diff: '보통',  time: '약 3분', music: true,
+    moves: ['tpose', 'banzai', 'highfive', 'banzai'] },
+  { id: 'stretch',  title: '차분한 스트레칭', diff: '쉬움', time: '약 2분', music: false,
+    moves: ['tpose', 'highfive', 'tpose'] },
+];
+
+/* 세션 상태(런타임) — 메모리에만 존재 (NFR-3) */
+const state = {
+  selectedSet: 'warmup',
+  soundOn: true,
+  musicOn: true,
+  difficulty: 'easy',
+  consentGranted: false,   // FR-8.7 세션 동의 기억
+  // 플레이 런타임
+  moveKeys: [],
+  moveIndex: 0,
+  progress: 0,             // 0~1 동작 유지 진행도
+  score: 0,
+  combo: 0,
+  maxCombo: 0,
+  completed: 0,
+  startTime: 0,
+  running: false,
+  lastTs: 0,
+};
+
+/* ---------------------------------------------------------------------
+   MoveNet 키포인트 인덱스 & 골격 연결
+   --------------------------------------------------------------------- */
+const KP = { nose:0, leftShoulder:5, rightShoulder:6, leftElbow:7, rightElbow:8,
+  leftWrist:9, rightWrist:10, leftHip:11, rightHip:12, leftKnee:13, rightKnee:14,
+  leftAnkle:15, rightAnkle:16 };
+const SKELETON = [
+  [5,7],[7,9],[6,8],[8,10],[5,6],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16]
+];
+
+/* 관절 각도 정의: 세 점 (a - 정점 - c) */
+const ANGLE_POINTS = {
+  leftShoulder:  [KP.leftElbow,  KP.leftShoulder,  KP.leftHip],
+  rightShoulder: [KP.rightElbow, KP.rightShoulder, KP.rightHip],
+  leftElbow:     [KP.leftShoulder,  KP.leftElbow,  KP.leftWrist],
+  rightElbow:    [KP.rightShoulder, KP.rightElbow, KP.rightWrist],
+};
+
+/* ---------------------------------------------------------------------
+   DOM 헬퍼
+   --------------------------------------------------------------------- */
+const $ = (id) => document.getElementById(id);
+const screens = {
+  start: $('screen-start'), consent: $('screen-consent'), loading: $('screen-loading'),
+  play: $('screen-play'), result: $('screen-result'),
+};
+function show(name) {
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens[name].classList.add('active');
+}
+
+/* ---------------------------------------------------------------------
+   WebAudio 안내음/축하음 (FR-2.5 저작권 안전, FR-5.3)
+   --------------------------------------------------------------------- */
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function beep(freq, dur, type='sine', vol=0.2) {
+  if (!state.soundOn || !audioCtx) return;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq;
+  o.connect(g); g.connect(audioCtx.destination);
+  const t = audioCtx.currentTime;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function playSuccess() { // 상승 아르페지오
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.18, 'triangle', 0.25), i * 90));
+}
+function playCountBeep() { beep(660, 0.12, 'square', 0.18); }
+function playGoBeep() { beep(880, 0.25, 'square', 0.22); }
+
+/* 배경 음악 대용: 부드러운 WebAudio 패드 (FR-2.4 / FR-2.5) */
+let musicNodes = null;
+function startMusic() {
+  const cur = SETS.find(s => s.id === state.selectedSet);
+  if (!audioCtx || !state.musicOn || !state.soundOn || !cur || !cur.music) return;
+  stopMusic();
+  const notes = [261.6, 329.6, 392.0, 329.6]; // C E G E 반복
+  const master = audioCtx.createGain();
+  master.gain.value = 0.06;
+  master.connect(audioCtx.destination);
+  let step = 0;
+  const timer = setInterval(() => {
+    if (!audioCtx) return;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = notes[step % notes.length];
+    o.connect(g); g.connect(master);
+    const t = audioCtx.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    o.start(t); o.stop(t + 0.55);
+    step++;
+  }, 500);
+  musicNodes = { master, timer };
+}
+function stopMusic() {
+  if (musicNodes) { clearInterval(musicNodes.timer); try { musicNodes.master.disconnect(); } catch(e){} musicNodes = null; }
+}
+
+/* ---------------------------------------------------------------------
+   스틱 피규어 그리기 (FR-3.2)
+   --------------------------------------------------------------------- */
+function stickSVG(type) {
+  // 좌표계 100x120, 사람 정면. 팔 위치만 타입별로 변경.
+  const head = `<circle cx="50" cy="18" r="10" fill="#334155"/>`;
+  const body = `<line x1="50" y1="28" x2="50" y2="72" stroke="#334155" stroke-width="6" stroke-linecap="round"/>`;
+  const legs = `<line x1="50" y1="72" x2="38" y2="108" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+                <line x1="50" y1="72" x2="62" y2="108" stroke="#334155" stroke-width="6" stroke-linecap="round"/>`;
+  let arms = '';
+  const S = (x1,y1,x2,y2,c='#2563eb') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
+  if (type === 'banzai') {
+    arms = S(50,36,26,10) + S(50,36,74,10);          // 양팔 위로
+  } else if (type === 'tpose') {
+    arms = S(50,40,14,36) + S(50,40,86,36);          // 양팔 옆으로
+  } else if (type === 'highfive') {
+    arms = S(50,36,74,10) + S(50,40,60,72);          // 한 팔 위, 한 팔 아래
+  } else {
+    arms = S(50,40,40,72) + S(50,40,60,72);
+  }
+  return head + body + arms + legs;
+}
+
+/* ---------------------------------------------------------------------
+   FR-2. 세트 카드 렌더링
+   --------------------------------------------------------------------- */
+function renderSets() {
+  const list = $('setList');
+  list.innerHTML = '';
+  SETS.forEach(set => {
+    const btn = document.createElement('button');
+    btn.className = 'set-card';
+    btn.setAttribute('aria-pressed', String(set.id === state.selectedSet));
+    const previews = set.moves.slice(0, 3).map(mk =>
+      `<svg viewBox="0 0 100 120" aria-hidden="true">${stickSVG(MOVES[mk].stick)}</svg>`).join('');
+    btn.innerHTML = `
+      <h3>${set.title}</h3>
+      <div class="set-meta">
+        <span class="chip diff">난이도 ${set.diff}</span>
+        <span class="chip">${set.time}</span>
+        <span class="chip">${set.music ? '🎵 음악 있음' : '🔇 동작만'}</span>
+      </div>
+      <div class="preview">${previews}</div>`;
+    btn.addEventListener('click', () => {
+      state.selectedSet = set.id;
+      renderSets();
+    });
+    list.appendChild(btn);
+  });
+}
+
+/* ---------------------------------------------------------------------
+   토글 스위치 (FR-6)
+   --------------------------------------------------------------------- */
+function wireSwitch(el, getter, setter) {
+  const sync = () => el.setAttribute('aria-checked', String(getter()));
+  sync();
+  el.addEventListener('click', () => { setter(!getter()); sync(); });
+}
+wireSwitch($('soundSwitch'), () => state.soundOn, v => state.soundOn = v);
+wireSwitch($('diffSwitch'),  () => state.difficulty === 'normal',
+  v => state.difficulty = v ? 'normal' : 'easy');
+wireSwitch($('musicSwitch'), () => state.musicOn, v => state.musicOn = v);
+
+/* ---------------------------------------------------------------------
+   화면 전환 로직
+   --------------------------------------------------------------------- */
+$('startBtn').addEventListener('click', () => {
+  ensureAudio();
+  // 카메라 사용 동의는 매번 확인한다 (동의 화면 항상 표시)
+  $('permError').classList.remove('show');
+  $('retryBtn').style.display = 'none';
+  show('consent');
+});
+
+$('consentNo').addEventListener('click', () => show('start'));   // FR-8.4 나중에
+$('consentYes').addEventListener('click', requestCamera);        // FR-8.4 카메라 켜고 시작
+$('retryBtn').addEventListener('click', requestCamera);          // FR-8.5 다시 시도
+
+/* ---------------------------------------------------------------------
+   FR-1 / FR-8. 카메라 권한 & 스트림
+   --------------------------------------------------------------------- */
+let stream = null;
+async function requestCamera() {
+  ensureAudio();
+  $('permError').classList.remove('show');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, // FR-8.6 전면 우선
+      audio: false,
+    });
+    const video = $('video');
+    video.srcObject = stream;
+    await video.play();
+    state.consentGranted = true;   // FR-8.7
+    beginPreparation();
+  } catch (err) {
+    // FR-8.5 / NFR-5: 사과체가 아닌 해결 안내
+    const box = $('permError');
+    if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+      box.innerHTML = '카메라가 꺼져 있어요. 주소창의 카메라 아이콘을 눌러 <b>‘허용’</b>을 선택한 뒤 다시 시도해 주세요.';
+    } else if (err && err.name === 'NotFoundError') {
+      box.innerHTML = '카메라를 찾지 못했어요. 웹캠이 연결되어 있는지 확인한 뒤 다시 시도해 주세요.';
+    } else {
+      box.innerHTML = '카메라를 켜지 못했어요. 다른 프로그램이 카메라를 쓰고 있지 않은지 확인한 뒤 다시 시도해 주세요.';
+    }
+    box.classList.add('show');
+    $('retryBtn').style.display = 'inline-flex';
+  }
+}
+
+/* ---------------------------------------------------------------------
+   NFR-1 / FR-1.2. MoveNet 모델 로드
+   --------------------------------------------------------------------- */
+let detector = null;
+async function loadModel() {
+  if (detector) return true;
+  try {
+    await tf.setBackend('webgl');   // NFR-1 GPU 가속
+    await tf.ready();
+    detector = await poseDetection.createDetector(
+      poseDetection.SupportedModels.MoveNet,
+      { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING } // NFR-1 경량 모델
+    );
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   준비 화면: 모델 로드 → 카운트다운 (FR-3.5, NFR-1)
+   --------------------------------------------------------------------- */
+async function beginPreparation() {
+  show('loading');
+  $('spinner').style.display = 'block';
+  $('countdown').style.display = 'none';
+  $('loadingMsg').textContent = '처음 한 번만 시간이 조금 걸려요. 온몸이 보이도록 뒤로 서 주세요.';
+
+  const ok = await loadModel();
+  if (!ok) {
+    // NFR-5 모델 로딩 실패 안내
+    $('spinner').style.display = 'none';
+    $('loadingMsg').innerHTML = '자세 인식 준비에 실패했어요. 인터넷 연결을 확인한 뒤 <b>처음으로</b> 돌아가 다시 시작해 주세요.';
+    const back = document.createElement('button');
+    back.className = 'btn'; back.textContent = '처음으로'; back.style.marginTop = '20px';
+    back.onclick = () => { cleanup(); show('start'); };
+    $('loadingMsg').after(back);
+    return;
+  }
+
+  // 카운트다운 3초 (FR-3.5)
+  $('spinner').style.display = 'none';
+  const cd = $('countdown');
+  cd.style.display = 'block';
+  $('loadingMsg').textContent = '곧 시작해요!';
+  for (let n = 3; n >= 1; n--) {
+    cd.textContent = n;
+    playCountBeep();
+    await sleep(750);
+  }
+  cd.textContent = '시작!';
+  playGoBeep();
+  await sleep(500);
+  startPlay();
+}
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+/* ---------------------------------------------------------------------
+   FR-4. 각도/유사도 계산
+   --------------------------------------------------------------------- */
+function angleAt(keypoints, aIdx, bIdx, cIdx) {
+  const a = keypoints[aIdx], b = keypoints[bIdx], c = keypoints[cIdx];
+  const v1 = { x: a.x - b.x, y: a.y - b.y };
+  const v2 = { x: c.x - b.x, y: c.y - b.y };
+  const dot = v1.x * v2.x + v1.y * v2.y;
+  const m1 = Math.hypot(v1.x, v1.y), m2 = Math.hypot(v2.x, v2.y);
+  if (m1 === 0 || m2 === 0) return null;
+  let cos = dot / (m1 * m2);
+  cos = Math.max(-1, Math.min(1, cos));
+  return Math.acos(cos) * 180 / Math.PI;
+}
+
+/* 하나의 목표 조건 배열 → 유사도(0~1) & 신뢰도 충분 여부 */
+function scoreTargets(keypoints, targets, tolBonus) {
+  let sum = 0, count = 0, enoughConf = true;
+  for (const t of targets) {
+    const [a, b, c] = ANGLE_POINTS[t.joint];
+    // FR-4.4 관절 신뢰도 확인
+    if (keypoints[a].score < CONFIG.minFrameConfidence ||
+        keypoints[b].score < CONFIG.minFrameConfidence ||
+        keypoints[c].score < CONFIG.minFrameConfidence) {
+      enoughConf = false;
+    }
+    const ang = angleAt(keypoints, a, b, c);
+    if (ang == null) { enoughConf = false; continue; }
+    const tol = t.tol + tolBonus;                 // FR-4.7 난이도 반영
+    const diff = Math.abs(ang - t.target);
+    let s;
+    if (diff <= tol) s = 1;                        // FR-4.3 허용오차 내 100%
+    else s = Math.max(0, 1 - (diff - tol) / CONFIG.angleFalloff); // 선형 감소
+    sum += s; count++;
+  }
+  return { sim: count ? sum / count : 0, enoughConf };
+}
+
+function scoreMove(keypoints, move, tolBonus) {
+  if (move.either) {
+    // 좌우 무관: 두 경우 중 잘 맞는 쪽 (FR-4 / 7장 하이파이브)
+    let best = { sim: 0, enoughConf: false };
+    for (const opt of move.either) {
+      const r = scoreTargets(keypoints, opt, tolBonus);
+      if (r.sim > best.sim) best = r;
+    }
+    return best;
+  }
+  return scoreTargets(keypoints, move.targets, tolBonus);
+}
+
+/* ---------------------------------------------------------------------
+   플레이 시작 / 동작 진행
+   --------------------------------------------------------------------- */
+function startPlay() {
+  const set = SETS.find(s => s.id === state.selectedSet);
+  state.moveKeys = set.moves.slice();
+  state.moveIndex = 0;
+  state.progress = 0;
+  state.score = 0;
+  state.combo = 0;
+  state.maxCombo = 0;
+  state.completed = 0;
+  state.startTime = performance.now();
+  state.running = true;
+  state.lastTs = performance.now();
+
+  show('play');
+  setupCanvas();
+  loadCurrentMove();
+  startMusic();
+  requestAnimationFrame(loop);
+}
+
+function loadCurrentMove() {
+  const key = state.moveKeys[state.moveIndex];
+  const move = MOVES[key];
+  state.progress = 0;
+  $('moveName').textContent = move.name;
+  $('moveDesc').textContent = move.desc;             // FR-3.1
+  $('moveHelp').textContent = '💡 ' + move.help;      // FR-3.3
+  $('stickTarget').innerHTML = stickSVG(move.stick); // FR-3.2
+  $('hudStep').textContent = `${state.moveIndex + 1} / ${state.moveKeys.length}`; // FR-3.4
+  $('stageMsg').textContent = '그림처럼 움직여 보세요';
+}
+
+function setupCanvas() {
+  const video = $('video'), cv = $('overlay');
+  cv.width = video.videoWidth || 640;
+  cv.height = video.videoHeight || 480;
+}
+
+/* ---------------------------------------------------------------------
+   FR-1.3. 골격 오버레이 렌더
+   --------------------------------------------------------------------- */
+function drawSkeleton(keypoints) {
+  const cv = $('overlay'), ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  // 연결선
+  ctx.strokeStyle = 'rgba(37,99,235,.9)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  for (const [i, j] of SKELETON) {
+    const p = keypoints[i], q = keypoints[j];
+    if (p.score < CONFIG.minFrameConfidence || q.score < CONFIG.minFrameConfidence) continue;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+  }
+  // 관절 점
+  ctx.fillStyle = '#fde047';
+  for (const kp of keypoints) {
+    if (kp.score < CONFIG.minFrameConfidence) continue;
+    ctx.beginPath(); ctx.arc(kp.x, kp.y, 7, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+/* ---------------------------------------------------------------------
+   메인 루프 (자세 추정 + 채점 + 피드백)
+   --------------------------------------------------------------------- */
+let busy = false;
+async function loop() {
+  if (!state.running) return;
+  const now = performance.now();
+  const dt = Math.min(0.1, (now - state.lastTs) / 1000);
+  state.lastTs = now;
+
+  const video = $('video');
+  if (detector && video.readyState >= 2 && !busy) {
+    busy = true;
+    try {
+      const poses = await detector.estimatePoses(video, { flipHorizontal: false });
+      if (poses && poses[0]) {
+        processPose(poses[0].keypoints, dt);
+      } else {
+        // FR-1.4 사람 미검출
+        $('overlay').getContext('2d').clearRect(0, 0, $('overlay').width, $('overlay').height);
+        setCoach('온몸이 보이도록 뒤로 서 주세요', 'warn');
+        decayProgress(dt);
+      }
+    } catch (e) { /* 프레임 스킵 */ }
+    busy = false;
+  }
+  requestAnimationFrame(loop);
+}
+
+function processPose(keypoints, dt) {
+  drawSkeleton(keypoints);
+
+  const diff = CONFIG.difficulty[state.difficulty];
+  const key = state.moveKeys[state.moveIndex];
+  const move = MOVES[key];
+  const { sim, enoughConf } = scoreMove(keypoints, move, diff.tolBonus);
+
+  // FR-4.4 신뢰도 부족 → 채점 보류
+  if (!enoughConf) {
+    setCoach('팔이 잘 보이도록 자세를 잡아 주세요', 'warn');
+    updateAcc(0);
+    decayProgress(dt);
+    return;
+  }
+
+  updateAcc(sim);
+
+  // FR-4.5 성공 임계값 이상 유지 → 진행도 증가
+  if (sim >= diff.success) {
+    state.progress += dt / (CONFIG.holdTimeMs / 1000);
+    setCoach('좋아요! 그대로 유지하세요 👍', 'good');
+    if (state.progress >= 1) { completeMove(); return; }
+  } else if (sim >= diff.success - 0.15) {
+    setCoach('거의 다 됐어요!', 'near');
+    decayProgress(dt);
+  } else {
+    setCoach('그림처럼 팔을 움직여 보세요', 'warn');
+    decayProgress(dt);
+  }
+  updateRing();
+}
+
+function decayProgress(dt) {
+  // FR-4.6 급격히 초기화하지 않고 완만히 감소
+  state.progress = Math.max(0, state.progress - CONFIG.decayPerSec * dt);
+  updateRing();
+}
+
+/* ---------------------------------------------------------------------
+   FR-5. 실시간 피드백 UI
+   --------------------------------------------------------------------- */
+function updateAcc(sim) {
+  $('accVal').textContent = Math.round(sim * 100) + '%';
+}
+function updateRing() {
+  const circ = 2 * Math.PI * 74; // 465
+  $('ringProg').setAttribute('stroke-dashoffset', String(circ * (1 - state.progress)));
+}
+let lastCoach = '';
+function setCoach(text, tone) {
+  if (text === lastCoach) return;
+  lastCoach = text;
+  const el = $('coach');
+  // combo span 유지하면서 텍스트만 교체
+  el.childNodes[0] ? el.childNodes[0].nodeValue = text : el.prepend(document.createTextNode(text));
+  const colors = { good: '#15803d', near: '#1d4ed8', warn: '#b45309' };
+  el.style.color = colors[tone] || '#1d4ed8';
+  $('stageMsg').textContent = text;
+}
+
+function completeMove() {
+  // FR-5.2 / FR-5.5 점수 & 콤보
+  state.combo += 1;
+  state.maxCombo = Math.max(state.maxCombo, state.combo);
+  const bonus = (state.combo >= 2) ? (state.combo - 1) * 20 : 0; // 콤보 보너스
+  state.score += 100 + bonus;
+  state.completed += 1;
+  state.progress = 0;
+
+  $('hudScore').textContent = state.score;
+  if (state.combo >= 2) {
+    const c = $('combo');
+    c.textContent = `🔥 콤보 x${state.combo}`;
+    c.classList.add('show');
+  } else {
+    $('combo').classList.remove('show');
+  }
+
+  // FR-5.3 칭찬 + 축하음
+  const praises = ['잘하셨어요!', '멋져요!', '최고예요!', '아주 좋아요!'];
+  $('praiseTxt').textContent = praises[state.completed % praises.length] +
+    (bonus ? ` +${100 + bonus}` : '');
+  const pr = $('praise'); pr.classList.add('show');
+  playSuccess();
+  lastCoach = '';
+
+  state.running = false; // 잠시 정지 후 다음 동작
+  setTimeout(() => {
+    pr.classList.remove('show');
+    nextMove();
+  }, 1300);
+}
+
+function nextMove() {
+  state.moveIndex += 1;
+  if (state.moveIndex >= state.moveKeys.length) {
+    finishSession();
+  } else {
+    state.running = true;
+    state.lastTs = performance.now();
+    loadCurrentMove();
+    requestAnimationFrame(loop);
+  }
+}
+
+/* FR-6.3 건너뛰기 (콤보 끊김, 감점 없음 FR-5.6) */
+$('skipBtn').addEventListener('click', () => {
+  if (!screens.play.classList.contains('active')) return;
+  state.combo = 0;
+  $('combo').classList.remove('show');
+  state.progress = 0;
+  state.running = false;
+  nextMove();
+});
+$('quitBtn').addEventListener('click', finishSession);
+
+/* ---------------------------------------------------------------------
+   FR-7. 결과 화면
+   --------------------------------------------------------------------- */
+function finishSession() {
+  state.running = false;
+  stopMusic();
+  const seconds = Math.round((performance.now() - state.startTime) / 1000);
+  $('finalScore').textContent = state.score;              // FR-7.1
+  $('mMoves').textContent = state.completed;              // FR-7.2
+  $('mCombo').textContent = state.maxCombo;
+  $('mTime').textContent = seconds + '초';
+
+  // FR-7.3 점수 구간별 격려 (감점 없음, 격려형)
+  let medal, title, msg;
+  if (state.completed === 0) {
+    medal = '🌱'; title = '함께 해줘서 고마워요'; msg = '다음엔 한 동작만 같이 해봐요. 천천히 괜찮아요.';
+  } else if (state.score >= 400) {
+    medal = '🏆'; title = '오늘의 챔피언!'; msg = '정말 멋지게 해내셨어요. 내일도 만나요!';
+  } else if (state.score >= 200) {
+    medal = '🥇'; title = '멋져요!'; msg = '몸이 한결 개운하죠? 아주 잘하셨어요.';
+  } else {
+    medal = '👏'; title = '한 걸음 나아갔어요'; msg = '움직인 만큼 건강해졌어요. 참 잘하셨어요!';
+  }
+  $('medal').textContent = medal;
+  $('resultTitle').textContent = title;
+  $('resultMsg').textContent = msg;
+  if (state.soundOn) playSuccess();
+  show('result');
+}
+
+/* FR-7.4 한 번 더 하기 (카메라 동의를 매번 다시 확인) */
+$('againBtn').addEventListener('click', () => {
+  ensureAudio();
+  $('permError').classList.remove('show');
+  $('retryBtn').style.display = 'none';
+  show('consent');
+});
+$('homeBtn').addEventListener('click', () => { cleanup(); show('start'); });
+
+/* ---------------------------------------------------------------------
+   정리
+   --------------------------------------------------------------------- */
+function cleanup() {
+  state.running = false;
+  stopMusic();
+  // 카메라는 세션 유지(FR-8.7)를 위해 켠 채로 두되, 필요 시 아래로 해제 가능
+}
+
+/* ---------------------------------------------------------------------
+   초기 렌더
+   --------------------------------------------------------------------- */
+renderSets();
+
+/* NFR-4: HTTPS/localhost 안내 (getUserMedia 미지원 환경) */
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+  $('consentYes').addEventListener('click', () => {
+    const box = $('permError');
+    box.innerHTML = '이 브라우저에서는 카메라를 쓸 수 없어요. 최신 <b>Chrome·Edge</b>에서, 그리고 <b>https</b> 주소나 localhost에서 열어 주세요.';
+    box.classList.add('show');
+  }, { capture: true });
+}
+</script>
+</body>
+</html>
